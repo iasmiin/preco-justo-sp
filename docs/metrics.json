@@ -1,0 +1,178 @@
+{
+  "rent": {
+    "n_train": 5498,
+    "n_test": 1375,
+    "results": {
+      "Mediana da cidade (R$/m² × área)": {
+        "mae": 1144.8550082644626,
+        "mape": 0.3313256863619024,
+        "median_ape": 0.28561363636363635,
+        "r2": 0.4709400724818956,
+        "within_15pct": 0.2589090909090909
+      },
+      "Mediana do bairro (R$/m² × área)": {
+        "mae": 842.4928451273338,
+        "mape": 0.2559857391094999,
+        "median_ape": 0.20731707317073172,
+        "r2": 0.7327976360561521,
+        "within_15pct": 0.3781818181818182
+      },
+      "Regressão linear": {
+        "mae": 728.2028220763108,
+        "mape": 0.21417749049435872,
+        "median_ape": 0.17355410142258235,
+        "r2": 0.711863600366865,
+        "within_15pct": 0.43854545454545457
+      },
+      "Gradient Boosting (modelo final)": {
+        "mae": 697.079115268254,
+        "mape": 0.19789613375236456,
+        "median_ape": 0.16277255362907503,
+        "r2": 0.7325936174997827,
+        "within_15pct": 0.4647272727272727
+      }
+    },
+    "importance": [
+      {
+        "feature": "Área (m²)",
+        "importance": 0.5361427658615776
+      },
+      {
+        "feature": "Bairro (preço típico)",
+        "importance": 0.22149242000107489
+      },
+      {
+        "feature": "Bairro (longitude)",
+        "importance": 0.03597450920622989
+      },
+      {
+        "feature": "Vagas",
+        "importance": 0.030286029690852145
+      },
+      {
+        "feature": "Piscina",
+        "importance": 0.027037732750693745
+      },
+      {
+        "feature": "Suítes",
+        "importance": 0.023330886813932982
+      },
+      {
+        "feature": "Mobiliado",
+        "importance": 0.0194977293451541
+      },
+      {
+        "feature": "Bairro (latitude)",
+        "importance": 0.013059220708702158
+      },
+      {
+        "feature": "Quartos",
+        "importance": 0.004518782445007863
+      },
+      {
+        "feature": "Banheiros",
+        "importance": 0.002443907597962458
+      },
+      {
+        "feature": "Elevador",
+        "importance": 0.0007824391727774937
+      },
+      {
+        "feature": "Imóvel novo",
+        "importance": 0.0
+      }
+    ],
+    "interval": {
+      "lo": -0.29188100791449934,
+      "hi": 0.3232338479332808
+    }
+  },
+  "sale": {
+    "n_train": 4940,
+    "n_test": 1235,
+    "results": {
+      "Mediana da cidade (R$/m² × área)": {
+        "mae": 187024.31092186697,
+        "mape": 0.3023173194762577,
+        "median_ape": 0.24954320648440717,
+        "r2": 0.5828865324367427,
+        "within_15pct": 0.29392712550607286
+      },
+      "Mediana do bairro (R$/m² × área)": {
+        "mae": 114830.92727404572,
+        "mape": 0.1818602597991901,
+        "median_ape": 0.13106910588125212,
+        "r2": 0.831908131665053,
+        "within_15pct": 0.5522267206477732
+      },
+      "Regressão linear": {
+        "mae": 98624.76478510149,
+        "mape": 0.1630723477473113,
+        "median_ape": 0.12158863051496083,
+        "r2": 0.8831141372177254,
+        "within_15pct": 0.5862348178137652
+      },
+      "Gradient Boosting (modelo final)": {
+        "mae": 89769.75367142145,
+        "mape": 0.1465516592955563,
+        "median_ape": 0.10953534043260459,
+        "r2": 0.9001018016323741,
+        "within_15pct": 0.6234817813765182
+      }
+    },
+    "importance": [
+      {
+        "feature": "Área (m²)",
+        "importance": 0.720301289228088
+      },
+      {
+        "feature": "Bairro (preço típico)",
+        "importance": 0.21847718461994475
+      },
+      {
+        "feature": "Vagas",
+        "importance": 0.030089625333928803
+      },
+      {
+        "feature": "Bairro (longitude)",
+        "importance": 0.0222185513576725
+      },
+      {
+        "feature": "Piscina",
+        "importance": 0.013514347203380073
+      },
+      {
+        "feature": "Bairro (latitude)",
+        "importance": 0.005590076162747104
+      },
+      {
+        "feature": "Quartos",
+        "importance": 0.0032187375347326962
+      },
+      {
+        "feature": "Suítes",
+        "importance": 0.0030740958388693397
+      },
+      {
+        "feature": "Banheiros",
+        "importance": 0.001953704530543288
+      },
+      {
+        "feature": "Mobiliado",
+        "importance": 0.001080575553885943
+      },
+      {
+        "feature": "Elevador",
+        "importance": 0.00020877311844982315
+      },
+      {
+        "feature": "Imóvel novo",
+        "importance": 0.00010355817313213444
+      }
+    ],
+    "interval": {
+      "lo": -0.22089935310486908,
+      "hi": 0.2379476787540803
+    }
+  }
+}
