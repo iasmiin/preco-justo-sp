@@ -108,7 +108,7 @@
         </div>
         <div class="field">
           <label for="asking" id="asking-label">Preço anunciado (R$/mês)</label>
-          <input id="asking" type="number" min="0" placeholder="opcional">
+          <input id="asking" type="number" min="0" value="3000" placeholder="opcional">
         </div>
       </div>
       <div class="row">
@@ -276,7 +276,7 @@ Promise.all([fetch("model.json").then((r) => r.json()), fetch("metrics.json").th
   const sel = document.getElementById("district");
   sel.innerHTML = [...m.districts].sort((a, b) => a.localeCompare(b, "pt-BR")).map((d) => `<option${d === "Pinheiros" ? " selected" : ""}>${d}</option>`).join("");
   document.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => {
-    kind = b.dataset.kind; toggle(null, "data-kind", kind); document.getElementById("asking").value = ""; update();
+    kind = b.dataset.kind; toggle(null, "data-kind", kind); document.getElementById("asking").value = kind === "rent" ? 3000 : 700000; update();
   }));
   document.querySelectorAll("[data-res]").forEach((b) => b.addEventListener("click", () => {
     toggle(null, "data-res", b.dataset.res); renderMetrics(b.dataset.res);
