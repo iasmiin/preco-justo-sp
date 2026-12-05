@@ -63,6 +63,10 @@
   tr.final td { font-weight: 700; }
   tr.final td:first-child::before { content: "★ "; color: var(--pink); }
   .tablewrap { overflow-x: auto; }
+  .r2-btn { font: inherit; font-weight: 600; color: var(--muted); background: none; border: 0; padding: 0; cursor: help; white-space: nowrap; }
+  .r2-btn span { color: var(--accent); }
+  .r2-btn:hover, .r2-btn[aria-expanded="true"] { color: var(--ink); }
+  .r2-tip { margin: 12px 0 0; padding: 10px 12px; background: var(--accent-soft); border-radius: 8px; font-size: 13.5px; color: var(--ink); }
   .bars { display: grid; gap: 8px; }
   .bar { display: grid; grid-template-columns: 170px 1fr 52px; align-items: center; gap: 10px; font-size: 14px; }
   .bar .track { background: var(--bg); border-radius: 6px; height: 14px; overflow: hidden; }
@@ -148,9 +152,10 @@
     <div class="grid" style="margin-top:0">
       <div class="card tablewrap">
         <table>
-          <thead><tr><th>Método</th><th>Erro médio (R$)</th><th>Erro mediano</th><th>Acerta ±15%</th><th>R²</th></tr></thead>
+          <thead><tr><th>Método</th><th>Erro médio (R$)</th><th>Erro mediano</th><th>Acerta ±15%</th><th><button type="button" class="r2-btn" aria-expanded="false" aria-controls="r2-tip">R² <span aria-hidden="true">ⓘ</span></button></th></tr></thead>
           <tbody id="metrics-body"></tbody>
         </table>
+        <p class="r2-tip" id="r2-tip" hidden><strong>R² (coeficiente de determinação):</strong> quanto da variação dos preços o método consegue explicar, de 0 a 1. Por exemplo, 0,73 quer dizer que o método explica 73% das diferenças de preço entre os apartamentos; o resto vem do que ele não enxerga, como acabamento, andar e vista. Com 0, seria o mesmo que chutar o preço médio para todos.</p>
         <p class="hint" id="metrics-note"></p>
       </div>
       <div class="card">
@@ -279,6 +284,16 @@ Promise.all([fetch("model.json").then((r) => r.json()), fetch("metrics.json").th
   document.getElementById("form").addEventListener("input", update);
   update(); renderMetrics("rent");
 });
+
+// Dica do R²: aparece ao passar o mouse ou ao tocar no cabeçalho
+(() => {
+  const btn = document.querySelector(".r2-btn"), tip = document.getElementById("r2-tip");
+  let fixo = false;
+  const mostrar = (v) => { tip.hidden = !v; btn.setAttribute("aria-expanded", String(v)); };
+  btn.addEventListener("mouseenter", () => mostrar(true));
+  btn.addEventListener("mouseleave", () => { if (!fixo) mostrar(false); });
+  btn.addEventListener("click", () => { fixo = !fixo || tip.hidden; mostrar(fixo); });
+})();
 </script>
 </body>
 </html>
