@@ -2,6 +2,9 @@
 
 **Demo online:** https://iasmiin.github.io/preco-justo-sp/
 
+**Estudo passo a passo:** [estudo.ipynb](estudo.ipynb), um notebook que refaz o treino célula por célula e explica cada decisão.
+[![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/iasmiin/preco-justo-sp/blob/main/estudo.ipynb)
+
 Modelo de Machine Learning que estima o **aluguel** ou o **preço de venda** de um apartamento em São Paulo e diz se um anúncio está **abaixo, dentro ou acima do mercado**. Ele foi treinado com mais de 13 mil anúncios reais e roda inteiro no navegador, sem servidor.
 
 ## O problema
@@ -55,6 +58,7 @@ python -m http.server -d docs # abre a página em http://localhost:8000
 
 ```
 train.py           # limpeza, features, comparação de modelos e exportação
+estudo.ipynb       # estudo passo a passo do treino (abre no Colab)
 data/              # dataset original (CSV)
 docs/index.html    # página publicada no GitHub Pages
 docs/model.json    # modelos exportados (árvores + estatísticas dos bairros)
