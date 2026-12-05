@@ -1,4 +1,4 @@
-# Preço Justo SP
+# Estimativa de preço de apartamentos em São Paulo
 
 **Demo online:** https://iasmiin.github.io/preco-justo-sp/
 
