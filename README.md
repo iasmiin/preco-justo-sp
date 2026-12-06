@@ -46,6 +46,30 @@ Avaliação em 20% dos anúncios, separados antes do treino:
 4. **Faixa de confiança:** usa os quantis de 10% e 90% do erro no teste. 80% dos imóveis caem dentro da faixa mostrada, e é ela que define se um anúncio está "acima" ou "abaixo do mercado".
 5. **Deploy sem servidor:** as árvores são exportadas para JSON (cerca de 0,5 MB) e avaliadas em JavaScript puro no GitHub Pages. A previsão no navegador é idêntica à do Python.
 
+## Busca em linguagem natural com LLM
+
+**Demo:** https://iasmiin.github.io/preco-justo-sp/busca/
+
+Uma extensão do projeto: a pessoa escreve o que procura do jeito dela ("2 dorms em Moema até 4k com vaga") e o Claude transforma o texto em filtros. A busca roda nos anúncios e o modelo de preço acima aponta quais estão abaixo do mercado.
+
+- **Formato garantido:** a resposta segue um JSON Schema (*structured outputs*), então o modelo só pode devolver bairros que existem no catálogo.
+- **Avaliação:** 50 buscas de teste com resposta conhecida, em 7 categorias (gírias e números, regiões, "perto de" lugares conhecidos, pedidos fora do escopo...). Uma busca só conta como certa se todos os filtros vierem certos.
+
+| Configuração | Buscas exatas | Tempo (mediana) | Custo por 1.000 buscas |
+|---|---:|---:|---:|
+| Claude Haiku 5.5 | 88% | 1,0 s | US$ 0,15 |
+| Claude Opus 5.5 (esforço baixo) | 98% | 2,1 s | US$ 5,80 |
+| **Claude Opus 5.5 (esforço médio)** | **100%** | **2,1 s** | **US$ 6,00** |
+
+O Haiku acertou todas as buscas com gírias, números e regiões, mas errou 6 das 9 do tipo "perto de" um lugar, incluindo bairros vizinhos que ficam longe. O que separa os modelos é conhecimento de mundo, não a interpretação do texto.
+
+```bash
+cd busca
+python anuncios.py   # estimativa de preço de cada anúncio (validação cruzada)
+python avaliar.py    # roda as 50 buscas (precisa de ANTHROPIC_API_KEY) e gera docs/busca/avaliacao.json
+python avaliar.py --pontuar   # recalcula as métricas com as respostas salvas, sem chamar a API
+```
+
 ## Como rodar
 
 ```bash
@@ -59,6 +83,7 @@ python -m http.server -d docs # abre a página em http://localhost:8000
 ```
 train.py           # limpeza, features, comparação de modelos e exportação
 estudo.ipynb       # estudo passo a passo do treino (abre no Colab)
+busca/             # busca em linguagem natural com LLM: prompt, 50 buscas de teste e avaliação
 data/              # dataset original (CSV)
 docs/index.html    # página publicada no GitHub Pages
 docs/model.json    # modelos exportados (árvores + estatísticas dos bairros)

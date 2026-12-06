@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Busca de apartamentos em linguagem natural · Iasmin Bordin</title>
+<meta name="description" content="Um LLM transforma buscas escritas em português em filtros de imóveis. Avaliado com 50 buscas de teste.">
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1c1b1a; --muted: #6b6862; --line: #e4e1da;
+    --accent: #0277b6; --accent-soft: #e0f2fe;
+    --pink: #d9668c; --pink-soft: #fbe8ef; --good: #15803d; --good-soft: #dcfce7;
+    --warn: #b45309; --warn-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 64px; }
+  a { color: var(--accent); }
+  .nav { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 28px; font-size: 14px; font-weight: 600; }
+  .nav a { text-decoration: none; }
+  header p.kicker { margin: 0 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); font-weight: 600; }
+  h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.02em; }
+  h2 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.01em; }
+  h3 { font-size: 16px; margin: 0 0 10px; }
+  .lede { font-size: 18px; color: var(--muted); margin: 0; }
+  section { margin-top: 48px; }
+  section > h2::before { content: ""; display: block; width: 28px; height: 3px; border-radius: 2px; background: var(--pink); margin-bottom: 12px; }
+  section > p { color: var(--muted); margin-top: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .seg { display: inline-flex; flex-wrap: wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 7px 14px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  button:focus-visible, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 24px 0 14px; }
+  .toolbar .lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .demo { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+  @media (max-width: 860px) { .demo { grid-template-columns: 1fr; } }
+  .queries { max-height: 640px; overflow-y: auto; padding: 8px; }
+  .queries h4 { margin: 12px 8px 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .q { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; border: 0; background: none; font: inherit; font-size: 14.5px; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); }
+  .q:hover { background: var(--bg); }
+  .q[aria-current="true"] { background: var(--accent-soft); }
+  .q .dot { flex: 0 0 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--line); }
+  .q .dot.ok { background: var(--good); }
+  .q .dot.err { background: var(--bad); }
+  .typed { font-size: 20px; font-weight: 600; margin: 4px 0 16px; }
+  .typed::before { content: "“"; color: var(--pink); }
+  .typed::after { content: "”"; color: var(--pink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { border-radius: 99px; padding: 5px 12px; font-size: 14px; background: var(--accent-soft); color: #075985; }
+  .chip.err { background: var(--bad-soft); color: var(--bad); }
+  .chip.none { background: var(--bg); color: var(--muted); }
+  .chip b { font-weight: 600; }
+  .verdict { border-radius: 10px; padding: 10px 14px; font-size: 14.5px; margin: 8px 0 12px; }
+  .verdict.ok { background: var(--good-soft); color: var(--good); }
+  .verdict.err { background: var(--bad-soft); color: var(--bad); }
+  .note { font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+  .note b { color: var(--ink); }
+  details.exp { font-size: 14px; margin-top: 6px; }
+  details.exp summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .meta { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .results-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 22px 0 10px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .results-head span { font-size: 13px; color: var(--muted); }
+  .listings { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .ad { border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 14px; }
+  .ad .p { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ad .d { color: var(--muted); margin: 2px 0 8px; }
+  .tag { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 12.5px; font-weight: 600; }
+  .tag.good { background: var(--good-soft); color: var(--good); }
+  .tag.fair { background: var(--accent-soft); color: var(--accent); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .empty { color: var(--muted); font-size: 14.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; vertical-align: bottom; }
+  .tablewrap { overflow-x: auto; }
+  .bars { display: grid; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 150px 1fr 48px; align-items: center; gap: 10px; font-size: 14px; }
+  .bar .track { display: block; background: var(--bg); border-radius: 6px; height: 14px; overflow: hidden; }
+  .bar .fill { display: block; background: var(--accent); height: 100%; border-radius: 6px; }
+  .bar .pct { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+  .errs { display: grid; gap: 10px; }
+  .errs .card { padding: 14px 16px; font-size: 14.5px; }
+  ol.steps { padding-left: 20px; margin: 0; }
+  ol.steps li { margin-bottom: 10px; }
+  pre { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 13px; max-height: 420px; overflow: auto; }
+  .pending { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 14px 16px; }
+  footer { margin-top: 56px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <nav class="nav">
+    <a href="https://iasmiin.github.io/">← Voltar ao portfólio</a>
+    <a href="../">Modelo de preço</a>
+    <a href="#avaliacao">Avaliação</a>
+    <a href="#como-funciona">Como funciona</a>
+    <a href="https://github.com/iasmiin/preco-justo-sp/tree/main/busca">Código no GitHub</a>
+  </nav>
+  <header>
+    <p class="kicker">Projeto de portfólio · LLM</p>
+    <h1>Busca de apartamentos em linguagem natural</h1>
+    <p class="lede">A pessoa escreve o que procura do jeito dela, como “2 dorms em Moema até 4k com vaga”. Um LLM (Claude) transforma o texto em filtros, a busca roda nos 13 mil anúncios e o <a href="../">modelo de preço</a> aponta quais estão abaixo do mercado. Para saber se dá para confiar, o LLM foi avaliado com 50 buscas de teste com respostas conhecidas.</p>
+  </header>
+
+  <section id="demo">
+    <h2>Teste com as buscas da avaliação</h2>
+    <p>Clique numa busca para ver os filtros que o modelo entendeu e os anúncios encontrados. As respostas foram geradas pelo Claude de verdade e salvas, por isso a página não precisa de servidor.</p>
+    <div id="demo-area"></div>
+  </section>
+
+  <section id="avaliacao">
+    <h2>Avaliação</h2>
+    <p>Cada busca tem uma resposta correta escrita à mão. Uma busca só conta como <strong>exata</strong> se todos os filtros vierem certos, inclusive os que <em>não</em> deviam ser preenchidos. Para “perto de” um lugar, os bairros vizinhos são aceitos, mas não obrigatórios.</p>
+    <div id="eval-area"></div>
+    <div class="card" style="margin-top:28px">
+      <h3>Conclusões</h3>
+      <ul style="margin:0;padding-left:20px">
+        <li><strong>Texto, números e regras não são o problema.</strong> Os três modelos acertaram todas as buscas com gírias (“3k”, “meio milhão”, “2 dorms”), erros de digitação e pedidos fora do escopo.</li>
+        <li><strong>O que separa os modelos é conhecimento de mundo.</strong> O Haiku errou 6 das 9 buscas do tipo “perto de” um lugar: acertou o bairro principal, mas incluiu vizinhos que ficam longe, como Cidade Ademar perto da Avenida Paulista e Mooca perto do Allianz Parque.</li>
+        <li><strong>No Opus, subir o esforço quase não custou nada.</strong> De baixo para médio, o custo foi de US$ 5,80 para US$ 6,00 por mil buscas, com o mesmo tempo de resposta, e o único erro desapareceu.</li>
+        <li><strong>Escolha:</strong> o Opus 5.5 com esforço médio, por cerca de US$ 0,006 por busca. Num volume muito alto, um caminho mais barato seria o Haiku com uma tabela de bairros vizinhos de cada ponto conhecido, já que ele só errou nisso.</li>
+        <li><strong>Um erro meu que a avaliação pegou:</strong> na primeira rodada, o cache do prompt foi marcado no lugar errado e quase não funcionou, o que deixou o Opus com esforço baixo 4 vezes mais caro que o médio. Medir custo por busca mostrou o problema; depois da correção, 98% das chamadas leram o prompt do cache.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="como-funciona">
+    <h2>Como funciona</h2>
+    <ol class="steps">
+      <li><strong>Formato garantido.</strong> A resposta do Claude segue um JSON Schema (<em>structured outputs</em>): os bairros só podem ser um dos 96 do catálogo, e cada filtro tem tipo fixo. O modelo não consegue inventar um bairro nem quebrar o formato.</li>
+      <li><strong>Regras explícitas no prompt.</strong> O prompt diz como interpretar casos comuns: “3k” é 3.000, “por volta de” é ±10%, “studio” é até 40 m², “tenho carro” é pelo menos uma vaga, “barato” é abaixo do mercado. Ele também recebe o catálogo de bairros por zona.</li>
+      <li><strong>O que não dá para filtrar vira observação.</strong> Pedidos como metrô, pet ou casa (o site só tem apartamentos) não viram filtro inventado: o modelo explica o que não conseguiu atender.</li>
+      <li><strong>Busca e preço no navegador.</strong> Os filtros são aplicados aos anúncios aqui mesmo, em JavaScript. A estimativa de cada anúncio vem do <a href="../">modelo de preço</a>, calculada com validação cruzada: o modelo que avalia um anúncio nunca viu o preço dele no treino.</li>
+      <li><strong>Avaliação antes de escolher o modelo.</strong> As mesmas 50 buscas rodaram em mais de uma configuração do Claude, medindo acerto, tempo de resposta e custo. O prompt de sistema é cacheado, então só o texto da busca é cobrado pelo preço cheio.</li>
+    </ol>
+    <details class="exp" style="margin-top:16px"><summary>Ver o prompt completo</summary><pre id="prompt"></pre></details>
+  </section>
+
+  <footer>
+    Dados: anúncios de apartamentos em São Paulo, abril de 2019 (Kaggle). Código e avaliação: <a href="https://github.com/iasmiin/preco-justo-sp/tree/main/busca">github.com/iasmiin/preco-justo-sp</a>.
+  </footer>
+</main>
+
+<script>
+const ROTULOS = {
+  negociacao: "Negociação", bairros: "Bairros", preco_min: "Preço mín.", preco_max: "Preço máx.",
+  area_min: "Área mín.", area_max: "Área máx.", quartos_min: "Quartos mín.", quartos_max: "Quartos máx.",
+  suites_min: "Suítes mín.", banheiros_min: "Banheiros mín.", vagas_min: "Vagas mín.",
+  mobiliado: "Mobiliado", piscina: "Piscina", elevador: "Elevador", novo: "Imóvel novo",
+  abaixo_do_mercado: "Abaixo do mercado",
+};
+const CAMPOS = Object.keys(ROTULOS);
+const reais = v => "R$ " + Math.round(v).toLocaleString("pt-BR");
+const pct = (v, d = 0) => (100 * v).toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: d }) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function valorTexto(campo, v, completo = false) {
+  if (campo === "bairros") {
+    if (!v || !v.length) return null;
+    return v.length > 4 && !completo ? `${v.slice(0, 3).join(", ")} e mais ${v.length - 3}` : v.join(", ");
+  }
+  if (v === null || v === undefined || v === false && campo === "abaixo_do_mercado") return null;
+  if (campo.startsWith("preco")) return reais(v);
+  if (campo.startsWith("area")) return `${v} m²`;
+  if (typeof v === "boolean") return v ? "sim" : "não";
+  return String(v);
+}
+
+function chipsHTML(filtros, errados = []) {
+  const partes = CAMPOS.map(c => {
+    const t = valorTexto(c, filtros[c], errados.includes(c));
+    if (t === null) return errados.includes(c) ? `<span class="chip err"><b>${ROTULOS[c]}:</b> vazio</span>` : "";
+    return `<span class="chip${errados.includes(c) ? " err" : ""}"><b>${ROTULOS[c]}:</b> ${esc(t)}</span>`;
+  }).join("");
+  return partes || `<span class="chip none">nenhum filtro</span>`;
+}
+
+function filtrar(anuncios, cols, f) {
+  const i = Object.fromEntries(cols.map((c, k) => [c, k]));
+  const bairros = f.bairros && f.bairros.length ? new Set(f.bairros) : null;
+  const sn = (c, v) => f[c] === null || f[c] === undefined || (f[c] ? v === 1 : v === 0);
+  return anuncios.filter(a =>
+    (!f.negociacao || a[i.tipo] === f.negociacao) &&
+    (!bairros || bairros.has(a[i.bairro])) &&
+    (f.preco_min == null || a[i.preco] >= f.preco_min) && (f.preco_max == null || a[i.preco] <= f.preco_max) &&
+    (f.area_min == null || a[i.area] >= f.area_min) && (f.area_max == null || a[i.area] <= f.area_max) &&
+    (f.quartos_min == null || a[i.quartos] >= f.quartos_min) && (f.quartos_max == null || a[i.quartos] <= f.quartos_max) &&
+    (f.suites_min == null || a[i.suites] >= f.suites_min) && (f.banheiros_min == null || a[i.banheiros] >= f.banheiros_min) &&
+    (f.vagas_min == null || a[i.vagas] >= f.vagas_min) &&
+    sn("mobiliado", a[i.mobiliado]) && sn("piscina", a[i.piscina]) && sn("elevador", a[i.elevador]) && sn("novo", a[i.novo])
+  );
+}
+
+let DADOS, AVAL, config = 0, atual = 1;
+
+function situacao(a, i) {
+  const f = DADOS.faixas[a[i.tipo]], r = a[i.preco] / a[i.estimativa];
+  if (r < f.lo) return ["good", "abaixo do mercado"];
+  if (r > f.hi) return ["warn", "acima do mercado"];
+  return ["fair", "dentro do mercado"];
+}
+
+function renderBusca() {
+  const c = AVAL.consultas.find(q => q.id === atual);
+  const cfg = AVAL.configuracoes[config];
+  const d = cfg.detalhes.find(x => x.id === atual);
+  const cols = DADOS.colunas, i = Object.fromEntries(cols.map((k, n) => [k, n]));
+  let html = `<p class="note">Você digitou</p><p class="typed">${esc(c.texto)}</p>`;
+  if (!d.filtros) {
+    html += `<div class="verdict err">O modelo não devolveu filtros: ${esc(d.erro || "erro desconhecido")}</div>`;
+  } else {
+    html += `<p class="note">Filtros que o ${esc(cfg.nome)} entendeu</p><div class="chips">${chipsHTML(d.filtros, d.campos_errados)}</div>`;
+    html += d.exata
+      ? `<div class="verdict ok">✓ Acertou todos os filtros.</div>`
+      : `<div class="verdict err">✗ Errou: ${d.campos_errados.map(x => ROTULOS[x]).join(", ")}</div>`;
+    if (d.filtros.observacao) html += `<p class="note"><b>Observação do modelo:</b> ${esc(d.filtros.observacao)}</p>`;
+    if (!d.exata) {
+      const extra = c.bairros_aceitos.length ? `<p class="note">Bairros vizinhos também aceitos: ${esc(c.bairros_aceitos.join(", "))}.</p>` : "";
+      html += `<details class="exp"><summary>Ver a resposta esperada</summary><div class="chips" style="margin-top:8px">${chipsHTML(c.esperado)}</div>${extra}</details>`;
+    }
+    html += `<p class="meta">Resposta em ${d.segundos.toLocaleString("pt-BR")} s · custo de US$ ${d.custo_usd.toFixed(4).replace(".", ",")}</p>`;
+
+    const semFiltro = CAMPOS.every(k => valorTexto(k, d.filtros[k]) === null);
+    if (semFiltro && d.filtros.observacao) {
+      html += `<div class="results-head"><h3>Busca não realizada</h3></div><p class="empty">O modelo não encontrou nenhum filtro de imóvel no pedido, então a busca não foi feita.</p>`;
+      document.getElementById("detalhe").innerHTML = html;
+      document.querySelectorAll(".q").forEach(b => b.setAttribute("aria-current", String(+b.dataset.id === atual)));
+      return;
+    }
+    let achados = filtrar(DADOS.anuncios, cols, d.filtros);
+    if (d.filtros.abaixo_do_mercado) achados = achados.filter(a => situacao(a, i)[0] === "good");
+    achados.sort((a, b) => a[i.preco] / a[i.estimativa] - b[i.preco] / b[i.estimativa]);
+    html += `<div class="results-head"><h3>${achados.length.toLocaleString("pt-BR")} apartamentos encontrados</h3><span>melhores preços em relação ao mercado primeiro</span></div>`;
+    html += achados.length ? `<div class="listings">${achados.slice(0, 12).map(a => {
+      const [cls, txt] = situacao(a, i);
+      const diff = a[i.preco] / a[i.estimativa] - 1;
+      const mes = a[i.tipo] === "aluguel" ? "/mês" : "";
+      return `<div class="ad"><div class="p">${reais(a[i.preco])}${mes}</div>
+        <div class="d">${esc(a[i.bairro])} · ${a[i.area]} m² · ${a[i.quartos]} qto${a[i.quartos] > 1 ? "s" : ""} · ${a[i.vagas]} vaga${a[i.vagas] === 1 ? "" : "s"}</div>
+        <span class="tag ${cls}">${txt}</span> <span class="note">${diff >= 0 ? "+" : ""}${pct(diff)} vs. ${reais(a[i.estimativa])}</span></div>`;
+    }).join("")}</div>` : `<p class="empty">Nenhum anúncio com esses filtros.</p>`;
+  }
+  document.getElementById("detalhe").innerHTML = html;
+  document.querySelectorAll(".q").forEach(b => b.setAttribute("aria-current", String(+b.dataset.id === atual)));
+}
+
+function renderLista() {
+  const cfg = AVAL.configuracoes[config];
+  const cats = [...new Set(AVAL.consultas.map(c => c.categoria))];
+  document.getElementById("lista").innerHTML = cats.map(cat => `<h4>${esc(cat)}</h4>` +
+    AVAL.consultas.filter(c => c.categoria === cat).map(c => {
+      const d = cfg.detalhes.find(x => x.id === c.id);
+      return `<button class="q" data-id="${c.id}"><span class="dot ${d.exata ? "ok" : "err"}" title="${d.exata ? "acertou" : "errou"}"></span>${esc(c.texto)}</button>`;
+    }).join("")).join("");
+  document.querySelectorAll(".q").forEach(b => b.onclick = () => { atual = +b.dataset.id; renderBusca(); });
+}
+
+function renderDemo() {
+  const botoes = AVAL.configuracoes.map((c, k) => `<button aria-pressed="${k === config}" data-k="${k}">${esc(c.nome)}</button>`).join("");
+  document.getElementById("demo-area").innerHTML = `
+    <div class="toolbar"><span class="lbl">Modelo</span><div class="seg" id="cfgs">${botoes}</div>
+      <span class="note" style="margin:0">● verde: acertou todos os filtros · ● vermelho: errou algum</span></div>
+    <div class="demo"><div class="card queries" id="lista"></div><div class="card" id="detalhe"></div></div>`;
+  document.querySelectorAll("#cfgs button").forEach(b => b.onclick = () => {
+    config = +b.dataset.k;
+    document.querySelectorAll("#cfgs button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderLista(); renderBusca(); renderErros();
+  });
+  renderLista(); renderBusca();
+}
+
+function renderAval() {
+  const cs = AVAL.configuracoes;
+  const melhor = Math.max(...cs.map(c => c.buscas_exatas));
+  const linhas = cs.map(c => `<tr${c.buscas_exatas === melhor ? ' style="font-weight:700"' : ""}>
+    <td>${esc(c.nome)}</td><td>${pct(c.buscas_exatas)}</td><td>${pct(c.campos_pedidos_atendidos)}</td>
+    <td>${pct(c.campos_preenchidos_corretos)}</td><td>${c.segundos_mediana.toLocaleString("pt-BR")} s</td>
+    <td>US$ ${c.custo_por_mil_buscas_usd.toFixed(2).replace(".", ",")}</td></tr>`).join("");
+  const cats = Object.keys(cs[0].por_categoria);
+  const barras = cs.map(c => `<div class="card"><h3>${esc(c.nome)}</h3><div class="bars">${cats.map(k => `
+    <div class="bar"><span>${esc(k)}</span><span class="track"><span class="fill" style="width:${100 * c.por_categoria[k]}%"></span></span><span class="pct">${pct(c.por_categoria[k])}</span></div>`).join("")}</div></div>`).join("");
+  document.getElementById("eval-area").innerHTML = `
+    <div class="card tablewrap"><table>
+      <thead><tr><th>Configuração</th><th>Buscas exatas</th><th>Filtros pedidos<br>que vieram certos</th><th>Filtros preenchidos<br>que estão certos</th><th>Tempo<br>(mediana)</th><th>Custo por<br>1.000 buscas</th></tr></thead>
+      <tbody>${linhas}</tbody></table></div>
+    <p class="note" style="margin-top:10px"><b>Filtros pedidos que vieram certos</b> mede se o modelo entendeu o que a pessoa pediu. <b>Filtros preenchidos que estão certos</b> mede se ele inventa filtros que ninguém pediu.</p>
+    <h3 style="margin-top:28px">Buscas exatas por categoria</h3><div class="two">${barras}</div>
+    <h3 style="margin-top:28px">Onde o <span id="erros-nome"></span> errou</h3><div class="errs" id="erros"></div>`;
+  renderErros();
+}
+
+function renderErros() {
+  const cfg = AVAL.configuracoes[config];
+  document.getElementById("erros-nome").textContent = cfg.nome;
+  const erros = cfg.detalhes.filter(d => !d.exata);
+  document.getElementById("erros").innerHTML = erros.length ? erros.map(d => {
+    const c = AVAL.consultas.find(q => q.id === d.id);
+    return `<div class="card"><b>“${esc(c.texto)}”</b><br><span class="note">Errou: ${d.campos_errados.map(x => ROTULOS[x]).join(", ")} · </span>
+      <a href="#demo" data-id="${d.id}" class="ver">ver na demo</a></div>`;
+  }).join("") : `<p class="empty">Nenhum erro nas 50 buscas.</p>`;
+  document.querySelectorAll(".ver").forEach(a => a.onclick = () => { atual = +a.dataset.id; renderBusca(); });
+}
+
+Promise.all([fetch("anuncios.json").then(r => r.json()), fetch("avaliacao.json").then(r => r.ok ? r.json() : null)])
+  .then(([dados, aval]) => {
+    DADOS = dados; AVAL = aval;
+    if (!aval || !aval.configuracoes.length) {
+      const msg = `<div class="pending">A avaliação ainda não foi rodada. Os resultados aparecem aqui assim que as buscas de teste passarem pelo Claude.</div>`;
+      document.getElementById("demo-area").innerHTML = msg;
+      document.getElementById("eval-area").innerHTML = "";
+      return;
+    }
+    document.getElementById("prompt").textContent = aval.prompt;
+    const melhor = aval.configuracoes.reduce((m, c, k, a) => c.buscas_exatas > a[m].buscas_exatas ? k : m, 0);
+    config = melhor;
+    renderDemo(); renderAval();
+  });
+</script>
+</body>
+</html>
